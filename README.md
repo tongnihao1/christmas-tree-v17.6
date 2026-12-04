@@ -209,6 +209,22 @@ A：代码本身跨平台，需通过本地 HTTP 服务器访问；摄像头在�
 
 ---
 
+## 👣 访问记录（Visitor Log）
+
+每一次进入这棵树（游客模式，无需登录）都会让访问量 +1，并显示在右下角的小徽章上；点徽章或直接访问 `stats.html` 可以看独立的访问记录页：总访问次数、今日访问、近 7 天柱状趋势。
+
+统计走 [Supabase](https://supabase.com)，浏览器端只用 anon 公钥，只能写入、读不到任何单条明细，聚合由数据库函数完成。
+
+**启用三步**
+
+1. 打开 Supabase 控制台 → 你的项目 → SQL Editor，把 `supabase-setup.sql` 整段粘贴执行（会建 `visits` 表、只写策略和 `visit_stats()` 聚合函数）。
+2. 项目 → Project Settings → Data API，复制 **Project URL**（形如 `https://xxxx.supabase.co`）；再进 API Keys 复制 **anon public** 那把。
+3. 打开 `supabase-config.js`，把 `SUPABASE_URL` 和 `SUPABASE_ANON_KEY` 换成上面两项，保存即可。
+
+没配置时不会报错，也不会显示徽章——圣诞树的所有功能照常。
+
+---
+
 <div align="center">
 
 *Made with ❤️ for someone special.*

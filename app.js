@@ -4,6 +4,7 @@
 import { bootScene, addPhoto, removePhoto, getScreenPhotos, highlightPhoto, pulsePhoto, grabPhotoNear, setGrabPoint, releaseGrab, isGrabbing, renderer } from "./main.js";
 import { HandLandmarker, FilesetResolver } from "./vendor/mediapipe/vision_bundle.mjs";
 import { gesture, photos, bus } from "./store.js";
+import { recordVisit, fetchStats, visitsReady, fmtNum } from "./visits.js";
 import { recognize, applyTakeover, updateTrainer, initTrainer, showTrainer, resetRecognition, setPreviewMode, togglePreviewMode, config as learnConfig } from "./gesture-learn.js";
 
 console.log("✅ app.js loaded");
@@ -1224,11 +1225,36 @@ function dismissWelcome() {
 }
 if (els.welcomeClose) els.welcomeClose.addEventListener("click", dismissWelcome);
 
+/* ============================================================
+   十一、访问记录（游客模式 · Supabase 计数）
+   ============================================================ */
+let visitCounted = false;
+
+/** 页面每加载一次记一次访问，然后把总数显示在右下角小徽章上 */
+async function bumpVisit() {
+  if (visitCounted || !visitsReady()) return;
+  visitCounted = true;
+  try {
+    await recordVisit(window.location.pathname || "/index.html", "guest");
+    const stats = await fetchStats();
+    if (stats) showVisitBadge(stats.total);
+  } catch (e) { /* 统计失败不影响任何交互 */ }
+}
+
+function showVisitBadge(total) {
+  const badge = document.getElementById("visit-badge");
+  const num = document.getElementById("visit-badge-num");
+  if (!badge || !num) return;
+  num.textContent = fmtNum(total);
+  badge.hidden = false;
+}
+
 function enterExperience(withCamera) {
   hideIntro();
   bootScene();
   bindPointerGrab();          // 无摄像头时也能按住鼠标夹照片
   loadLocalPhotos();          // 根目录图片自动上树（无需手动删默认图/上传）
+  bumpVisit();                // 记一次游客访问（未配置 Supabase 时静默跳过）
   root.classList.toggle("is-live", withCamera);
   els.cameraPanel.classList.toggle("is-visible", withCamera);
   els.cameraPanel.classList.toggle("is-collapsed", !withCamera);
