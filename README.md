@@ -147,6 +147,7 @@ npx serve .        # 或 python -m http.server 5173
 ├── app.js                MediaPipe 手势识别 / 交互主逻辑 / 主循环
 ├── gesture-learn.js      手势训练引擎（k-NN + 轻量神经网络）
 ├── store.js              状态总线与事件总线
+├── admin.html            访问统计控制台（口令保护，走 /api）
 ├── server.js             零依赖静态服务器（含 /api/photos 扫描）
 ├── hand_landmarker.task  MediaPipe 手部关键点模型
 ├── start.bat             Windows 一键启动脚本
@@ -209,19 +210,9 @@ A：代码本身跨平台，需通过本地 HTTP 服务器访问；摄像头在�
 
 ---
 
-## 👣 访问记录（Visitor Log）
+## 👣 访问统计
 
-每一次进入这棵树（游客模式，无需登录）都会让访问量 +1，并显示在右下角的小徽章上；点徽章或直接访问 `stats.html` 可以看独立的访问记录页：总访问次数、今日访问、近 7 天柱状趋势。
-
-统计走 [Supabase](https://supabase.com)，浏览器端只用 anon 公钥，只能写入、读不到任何单条明细，聚合由数据库函数完成。
-
-**启用三步**
-
-1. 打开 Supabase 控制台 → 你的项目 → SQL Editor，把 `supabase-setup.sql` 整段粘贴执行（会建 `visits` 表、只写策略和 `visit_stats()` 聚合函数）。
-2. 项目 → Project Settings → Data API，复制 **Project URL**（形如 `https://xxxx.supabase.co`）；再进 API Keys 复制 **anon public** 那把。
-3. 打开 `supabase-config.js`，把 `SUPABASE_URL` 和 `SUPABASE_ANON_KEY` 换成上面两项，保存即可。
-
-没配置时不会报错，也不会显示徽章——圣诞树的所有功能照常。
+访问数据走 Cloudflare Worker + D1（`/api/session`、`/api/event`、`/api/sessions`），控制台是仓库根目录的 `admin.html`，打开后输入口令即可看实时会话、完成率并导出 CSV。
 
 ---
 
