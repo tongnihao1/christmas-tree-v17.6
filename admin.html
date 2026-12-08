@@ -122,6 +122,26 @@
   .meta{ margin-top:8px; display:flex; gap:12px; flex-wrap:wrap; font-size:11.5px; color:var(--muted); }
   .meta b{ color:var(--ink); font-weight:600; font-variant-numeric:tabular-nums; }
 
+  .photos{
+    display:grid; gap:6px; margin-top:10px;
+    grid-template-columns:repeat(auto-fill, minmax(52px, 1fr));
+  }
+  .photos.is-empty{ display:none; }
+  .photos img{
+    width:100%; aspect-ratio:1 / 1; object-fit:cover; display:block;
+    border-radius:9px; background:rgba(139,116,212,.14); cursor:zoom-in;
+  }
+
+  .lightbox{
+    position:fixed; inset:0; z-index:40; display:flex;
+    align-items:center; justify-content:center; padding:16px;
+    background:rgba(12,10,20,.9); backdrop-filter:blur(4px);
+  }
+  .lightbox img{
+    max-width:100%; max-height:100%; border-radius:12px;
+    box-shadow:0 20px 60px rgba(0,0,0,.6);
+  }
+
   .progress{ margin-top:11px; }
   .progress-top{ display:flex; align-items:baseline; justify-content:space-between; font-size:12px; color:var(--muted); }
   .progress-top strong{ font-size:15px; color:var(--ink); font-variant-numeric:tabular-nums; }
@@ -185,6 +205,7 @@
 </section>
 
 <div id="toast" class="toast hidden"></div>
+<div id="lightbox" class="lightbox hidden"><img id="lightbox-img" alt="照片"></div>
 
 <script>
 (function () {
@@ -207,7 +228,9 @@
     statRate: document.getElementById('stat-rate'),
     btnExport: document.getElementById('btn-export'),
     btnLogout: document.getElementById('btn-logout'),
-    toast: document.getElementById('toast')
+    toast: document.getElementById('toast'),
+    lightbox: document.getElementById('lightbox'),
+    lightboxImg: document.getElementById('lightbox-img')
   };
 
   var state = {
@@ -216,7 +239,9 @@
     cards: new Map(),   // sid -> { el, refs, data }
     order: '',
     list: [],
-    stats: { visit: -1, finished: -1, rate: -1 }
+    stats: { visit: -1, finished: -1, rate: -1 },
+    lightbox: document.getElementById('lightbox'),
+    lightboxImg: document.getElementById('lightbox-img')
   };
 
   var toastTimer = null;
@@ -316,22 +341,27 @@
         '<span>开始 <b class="start"></b></span>' +
         '<span>耗时 <b class="cost"></b></span>' +
         '<span>点否 <b class="no"></b></span>' +
+        '<span class="photo-count hidden">照片 <b class="pc"></b></span>' +
       '</div>' +
       '<div class="progress">' +
         '<div class="progress-top"><span>进度</span><strong class="prog"></strong></div>' +
         '<div class="track"><div class="fill"></div></div>' +
-      '</div>';
+      '</div>' +
+      '<div class="photos is-empty"></div>';
     var refs = {
       device: el.querySelector('.device'),
       badgeText: el.querySelector('.badge-text'),
       start: el.querySelector('.start'),
       cost: el.querySelector('.cost'),
       no: el.querySelector('.no'),
+      pcWrap: el.querySelector('.photo-count'),
+      pc: el.querySelector('.pc'),
       prog: el.querySelector('.prog'),
       fill: el.querySelector('.fill'),
-      track: el.querySelector('.track')
+      track: el.querySelector('.track'),
+      photos: el.querySelector('.photos')
     };
-    return { el: el, refs: refs, data: null };
+    return { el: el, refs: refs, data: null, thumbMap: new Map(), photoKey: '' };
   }
 
   function updateCard(entry, item) {
@@ -350,6 +380,11 @@
     refs.fill.style.width = pct + '%';
     refs.track.setAttribute('aria-valuenow', String(pct));
 
+    var photoList = Array.isArray(item.photos) ? item.photos : [];
+    setText(refs.pc, String(photoList.length));
+    refs.pcWrap.classList.toggle('hidden', photoList.length === 0);
+    renderPhotos(entry, photoList);
+
     var wasCls = entry.el.className;
     if (wasCls !== 'card ' + status.cls) entry.el.className = 'card ' + status.cls;
 
@@ -363,6 +398,43 @@
     if (!entry) return;
     entry.el.remove();
     state.cards.delete(sid);
+  }
+
+  /** 缩略图增量更新：只增删变化的 img，避免每 3 秒重新下载图片 */
+  function renderPhotos(entry, list) {
+    var key = list.map(function (p) { return p.url; }).join('|');
+    if (entry.photoKey === key) return;
+    entry.photoKey = key;
+
+    var box = entry.refs.photos;
+    var keep = new Set();
+    list.forEach(function (p) {
+      var img = entry.thumbMap.get(p.url);
+      if (!img) {
+        img = document.createElement('img');
+        img.src = p.url;
+        img.loading = 'lazy';
+        img.alt = '照片';
+        img.addEventListener('click', function () { openLightbox(p.url); });
+        entry.thumbMap.set(p.url, img);
+      }
+      keep.add(p.url);
+      box.appendChild(img);
+    });
+    entry.thumbMap.forEach(function (img, url) {
+      if (!keep.has(url)) { img.remove(); entry.thumbMap.delete(url); }
+    });
+    box.classList.toggle('is-empty', list.length === 0);
+  }
+
+  function openLightbox(url) {
+    state.lightboxImg.src = url;
+    state.lightbox.classList.remove('hidden');
+  }
+
+  function closeLightbox() {
+    state.lightbox.classList.add('hidden');
+    state.lightboxImg.removeAttribute('src');
   }
 
   function renderStats(stats) {
@@ -485,6 +557,11 @@
   els.btnLogout.addEventListener('click', function () {
     authFailed();
     els.gateErr.textContent = '';
+  });
+
+  els.lightbox.addEventListener('click', closeLightbox);
+  document.addEventListener('keydown', function (ev) {
+    if (ev.key === 'Escape') closeLightbox();
   });
 
   function csvCell(value) {
