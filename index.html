@@ -1,379 +1,910 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<meta name="theme-color" content="#030b08">
-<title>A Christmas Wish · 圣诞的心愿</title>
-<link rel="stylesheet" href="./styles.css">
-
-<!-- Three.js 模块映射：全部指向本地 vendor，彻底摆脱 CDN，离线可用 -->
-<script type="importmap">
-{
-  "imports": {
-    "three": "./vendor/three/three.module.js",
-    "three/addons/controls/OrbitControls.js": "./vendor/three/OrbitControls.js",
-    "three/addons/environments/RoomEnvironment.js": "./vendor/three/RoomEnvironment.js"
-  }
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0c0a14">
+<title>人生思考五大问题</title>
+<style>
+/* ===== 基础 ===== */
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;height:100%;overflow:hidden}
+body{
+  font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+  background:radial-gradient(120% 90% at 50% 0%,#2a2340 0%,#171326 46%,#0c0a14 100%);
+  color:#3f3752;
+  -webkit-user-select:none;user-select:none;
+  touch-action:manipulation;
+  position:fixed;inset:0;
 }
-</script>
+body::before{
+  content:"";position:fixed;left:50%;top:-18vh;width:120vw;height:70vh;
+  transform:translateX(-50%);pointer-events:none;z-index:0;
+  background:radial-gradient(closest-side,rgba(214,203,255,.20),rgba(170,150,235,.09) 55%,rgba(0,0,0,0) 100%);
+  filter:blur(8px);
+}
+#bg{position:fixed;inset:0;width:100%;height:100%;display:block;z-index:1}
+
+/* ===== 卡片 ===== */
+#stage{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;
+  padding:22px;transition:opacity .6s ease;z-index:2}
+#card{
+  position:relative;width:min(92vw,420px);border-radius:28px;
+  background:linear-gradient(165deg,var(--c1,#fbf9ff) 0%,var(--c2,#eee9fb) 100%);
+  box-shadow:0 26px 70px rgba(10,7,22,.55),0 0 46px rgba(160,140,225,.16),inset 0 0 0 1px rgba(255,255,255,.7);
+  padding:26px 24px 30px;overflow:hidden;
+  display:flex;flex-direction:column;align-items:center;
+  opacity:1;transform:translateY(0);
+  transition:transform .34s cubic-bezier(.34,1.4,.64,1),opacity .28s ease,background .5s ease;
+}
+#card.out{transform:translateY(-24px);opacity:0}
+#card.in{animation:cardIn .42s cubic-bezier(.34,1.4,.64,1)}
+@keyframes cardIn{from{transform:translateY(26px);opacity:0}to{transform:translateY(0);opacity:1}}
+
+#head{width:100%;display:flex;justify-content:flex-end;flex:none}
+#progress{
+  font-size:12px;color:var(--a2,#8b74d4);letter-spacing:2px;
+  padding:4px 12px;border-radius:999px;background:rgba(255,255,255,.62);
+  transition:color .5s ease
+}
+#bar{width:100%;height:3px;border-radius:3px;background:rgba(139,116,212,.14);margin:10px 0 2px;flex:none;overflow:hidden}
+#bar i{display:block;height:100%;width:0;border-radius:3px;
+  background:linear-gradient(90deg,var(--a1,#bfa9ef),var(--a2,#8b74d4));
+  transition:width .45s cubic-bezier(.34,1.2,.64,1),background .5s ease}
+
+#qtext{
+  margin:12px 0 0;font-size:clamp(15px,4.3vw,18px);line-height:1.92;
+  letter-spacing:.5px;text-align:center;white-space:pre-line;
+  color:#3f3752;flex:none
+}
+#teaser{
+  display:none;margin:12px 0 0;font-size:12.5px;color:var(--a2,#8b74d4);
+  letter-spacing:1.5px;text-align:center;opacity:.75
+}
+
+/* ===== 按钮 ===== */
+#btns{display:flex;gap:16px;justify-content:center;align-items:center;
+  margin-top:28px;width:100%;flex:none}
+button{font-family:inherit;border:none;outline:none;cursor:pointer;
+  transition:transform .32s cubic-bezier(.34,1.5,.64,1),opacity .3s;
+  will-change:transform}
+#btnYes{
+  min-width:100px;padding:14px 24px;border-radius:999px;
+  font-size:17px;font-weight:600;color:#fff;letter-spacing:2px;
+  background:linear-gradient(135deg,var(--a1,#bfa9ef) 0%,var(--a2,#8b74d4) 100%);
+  box-shadow:0 10px 26px rgba(139,116,212,.42);
+  position:relative;z-index:5;transform-origin:center center;
+  transition:transform .32s cubic-bezier(.34,1.5,.64,1),background .5s ease,box-shadow .5s ease
+}
+#btnYes:active{filter:brightness(.96)}
+#btnNo{
+  min-width:90px;padding:14px 20px;border-radius:999px;
+  font-size:16px;color:#9a8db8;background:#fff;
+  border:1px solid #e8e1f8;letter-spacing:2px;
+  position:relative;z-index:4;transform-origin:center center
+}
+.shake{animation:shake .26s ease}
+@keyframes shake{
+  0%,100%{margin-left:0}
+  25%{margin-left:-5px}
+  75%{margin-left:5px}
+}
+
+/* ===== 段落过渡 ===== */
+#break{
+  position:fixed;inset:0;z-index:55;display:flex;align-items:center;justify-content:center;
+  opacity:0;visibility:hidden;transition:opacity .4s ease;pointer-events:none;
+  padding:0 40px;text-align:center
+}
+#break.show{opacity:1;visibility:visible}
+#break span{
+  font-size:clamp(15px,4.2vw,17px);color:#d9cff5;letter-spacing:2px;line-height:2
+}
+
+/* ===== 吐槽气泡 ===== */
+#bubble{
+  position:absolute;z-index:9;pointer-events:none;
+  background:#383150;color:#fff;font-size:13px;line-height:1;
+  padding:9px 13px;border-radius:13px;white-space:nowrap;
+  opacity:0;transition:opacity .25s ease;
+  box-shadow:0 8px 22px rgba(30,20,55,.28)
+}
+#bubble.show{opacity:1}
+#bubble::after{
+  content:"";position:absolute;left:50%;bottom:-5px;width:10px;height:10px;
+  background:#383150;transform:translateX(-50%) rotate(45deg);border-radius:2px
+}
+
+/* ===== 入场 ===== */
+#intro{
+  position:fixed;inset:0;z-index:60;background:#0c0a14;
+  display:flex;align-items:center;justify-content:center;
+  transition:opacity .9s ease,visibility .9s
+}
+#intro::after{
+  content:"";position:absolute;left:50%;top:34%;width:60vw;height:60vw;
+  transform:translate(-50%,-50%);border-radius:50%;pointer-events:none;
+  background:radial-gradient(closest-side,rgba(200,185,255,.10),rgba(0,0,0,0));
+}
+#intro p{
+  margin:0;padding:0 30px;text-align:center;
+  font-size:clamp(17px,4.8vw,20px);color:#ece7fb;letter-spacing:3px;line-height:2;
+  opacity:0;animation:introIn 1.4s ease .25s forwards
+}
+@keyframes introIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+#intro.hide{opacity:0;visibility:hidden}
+
+/* ===== 烟花页 ===== */
+#final{
+  position:fixed;inset:0;z-index:80;opacity:0;visibility:hidden;
+  transition:opacity .9s ease;
+  background:radial-gradient(120% 100% at 50% 18%,#221a38 0%,#0b0a14 64%)
+}
+#final.show{opacity:1;visibility:visible}
+#fw{position:absolute;inset:0;width:100%;height:100%}
+#finalText{
+  position:absolute;inset:0;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;text-align:center;padding:0 30px
+}
+#finalText h1{
+  margin:0;font-size:clamp(22px,6.4vw,30px);font-weight:600;
+  color:#fff;letter-spacing:2px;line-height:1.7;
+  text-shadow:0 0 26px rgba(190,168,255,.45);
+  opacity:0;transform:translateY(16px);
+  transition:opacity 1s ease .35s,transform 1s cubic-bezier(.34,1.3,.64,1) .35s
+}
+#finalText p{
+  margin:16px 0 0;font-size:clamp(13px,3.8vw,15px);
+  color:rgba(226,218,248,.62);letter-spacing:1.5px;
+  opacity:0;transition:opacity 1s ease .95s
+}
+#final.show #finalText h1{opacity:1;transform:none}
+#final.show #finalText p{opacity:1}
+#btnClose{
+  position:absolute;right:20px;bottom:calc(24px + env(safe-area-inset-bottom));
+  padding:10px 18px;border-radius:999px;font-size:13px;letter-spacing:1px;
+  color:rgba(233,227,250,.78);background:rgba(190,170,240,.10);
+  border:1px solid rgba(190,170,240,.22);
+  opacity:0;pointer-events:none;transition:opacity .8s ease
+}
+#btnClose.show{opacity:1;pointer-events:auto}
+
+/* ===== 逃生门 ===== */
+#escape{
+  position:absolute;left:50%;transform:translateX(-50%);
+  bottom:calc(14px + env(safe-area-inset-bottom));
+  z-index:50;display:flex;flex-direction:column;align-items:center;gap:6px;
+  color:rgba(206,196,232,.32);font-size:11px;letter-spacing:2px;
+  padding:10px 20px
+}
+#escape .bar{width:30px;height:2px;background:rgba(206,196,232,.18);border-radius:2px;overflow:hidden}
+#escape .bar i{display:block;width:0;height:100%;background:rgba(226,216,255,.85);border-radius:2px}
+
+/* ===== 提示条 ===== */
+#toast{
+  position:fixed;left:50%;bottom:16%;z-index:100;
+  transform:translate(-50%,10px);opacity:0;pointer-events:none;
+  background:rgba(36,30,58,.86);color:#efe9ff;font-size:13px;letter-spacing:.5px;
+  padding:10px 16px;border-radius:999px;white-space:nowrap;
+  border:1px solid rgba(190,170,240,.18);
+  transition:opacity .28s ease,transform .28s ease;backdrop-filter:blur(6px)
+}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+
+/* ===== 告别页 ===== */
+#bye{
+  position:fixed;inset:0;z-index:90;background:#0c0a14;color:#cfc8e2;
+  display:none;align-items:center;justify-content:center;text-align:center;
+  font-size:16px;letter-spacing:2px
+}
+#bye.show{display:flex}
+</style>
 </head>
 <body>
-<noscript><div class="noscript">请开启 JavaScript 以点亮这棵树。</div></noscript>
 
-<main id="experience">
+<canvas id="bg"></canvas>
 
-  <!-- ============ 3D 场景 / 特效层 ============ -->
-  <canvas id="scene-canvas"></canvas>
-  <canvas id="trail-canvas"></canvas>
-  <div class="grain"></div>
-  <div class="vignette"></div>
-
-  <!-- ============ 顶栏 ============ -->
-  <header class="topbar">
-    <div class="masthead">
-      <div class="brand-mark" aria-hidden="true">
-        <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.1">
-          <path d="M24 4l3.2 6.5 7.2 1-5.2 5.1 1.2 7.2L24 20.3 17.6 23.8l1.2-7.2-5.2-5.1 7.2-1L24 4z"/>
-          <circle cx="24" cy="34" r="2.4"/><circle cx="15" cy="40" r="2"/><circle cx="33" cy="40" r="2"/>
-          <path d="M24 36.4V42M17 38l-2 3M31 38l2 3" stroke-linecap="round"/>
-        </svg>
-      </div>
-      <div>
-        <div class="kicker"><span></span>Noël · 2026<span></span></div>
-        <h1>A Christmas <em>Wish</em></h1>
-        <div class="tagline">愿这一树星光，落进你的掌心</div>
-      </div>
+<div id="stage">
+  <div id="card">
+    <div id="head"><div id="progress">1 / 20</div></div>
+    <div id="bar"><i></i></div>
+    <p id="qtext"></p>
+    <p id="teaser"></p>
+    <div id="btns">
+      <button id="btnYes">是</button>
+      <button id="btnNo">否</button>
     </div>
-
-    <nav class="top-actions" aria-label="控制">
-      <button class="icon-btn" id="fullscreen-btn" title="全屏" aria-label="全屏">
-        <svg class="icon-expand" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">
-          <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>
-        </svg>
-        <svg class="icon-contract" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">
-          <path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/>
-        </svg>
-      </button>
-      <span class="action-rule"></span>
-      <button class="icon-btn icon-btn--wide" id="memory-btn" title="回忆相册" aria-label="回忆相册">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
-          <rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="10" r="1.5"/><path d="M4 17l5-4 3.5 3 3-2.5L20 17"/>
-        </svg>
-        <span>回忆</span>
-      </button>
-      <button class="icon-btn" id="camera-toggle" title="摄像头" aria-label="摄像头">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round">
-          <rect x="2.5" y="6.5" width="13" height="11" rx="2"/><path d="M15.5 10l6-3v10l-6-3z" stroke-linejoin="round"/>
-        </svg>
-      </button>
-      <span class="action-rule"></span>
-      <button class="icon-btn icon-btn--wide" id="trainer-btn" title="手势训练师" aria-label="手势训练师">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M12 3a3 3 0 00-3 3v5a3 3 0 006 0V6a3 3 0 00-3-3z"/><path d="M5 11a7 7 0 0014 0M12 18v3M9 21h6"/>
-        </svg>
-        <span>训练师</span>
-      </button>
-      <span class="action-rule"></span>
-      <button class="icon-btn icon-btn--wide" id="cinema-btn" title="净屏观赏：隐藏所有提示，只看星光" aria-label="净屏观赏">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M2.5 12s3.5-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.5 6.5-9.5 6.5S2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.6"/>
-        </svg>
-        <span>净屏观赏</span>
-      </button>
-    </nav>
-  </header>
-
-  <!-- ============ 手势状态提示 ============ -->
-  <div class="gesture-pill" id="gesture-pill">
-    <div class="gesture-pill__orb"><i></i></div>
-    <div class="gesture-pill__copy">
-      <div class="gesture-pill__title" id="gesture-title">等待手势</div>
-      <div class="gesture-pill__sub" id="gesture-sub">张开手掌，让树在光里舒展</div>
-    </div>
-    <div class="gesture-pill__meter"><i id="gesture-meter"></i></div>
+    <div id="bubble"></div>
   </div>
+  <div id="escape"><span>退出</span><div class="bar"><i></i></div></div>
+</div>
 
-  <div class="move-hint">移动手掌，让光追随你的轨迹 ✦</div>
+<div id="break"><span></span></div>
 
-  <!-- ============ 左侧题字牌（To: xxx） ============ -->
-  <div class="dedication" id="dedication">
-    <div class="dedication__corner dedication__corner--tl"></div>
-    <div class="dedication__corner dedication__corner--br"></div>
-    <div class="dedication__label">For you · 只为你</div>
-    <div class="dedication__row">
-      <span class="dedication__to">To</span>
-      <span class="dedication__colon">:</span>
-      <span class="dedication__name" id="dedication-name">亲爱的</span>
-    </div>
-    <div class="dedication__line"><span></span><i>✦</i><span></span></div>
-    <div class="dedication__foot" id="dedication-foot">Merry Christmas · 2026</div>
-    <button class="dedication__edit" id="dedication-edit" title="修改题字" aria-label="修改题字">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 013 3L7.5 18.5 3 20l1.5-4.5L16.5 3.5z"/>
-      </svg>
-    </button>
+<div id="intro"><p>有件事，想问你很久了。</p></div>
+
+<div id="final">
+  <canvas id="fw"></canvas>
+  <div id="finalText">
+    <h1></h1>
+    <p></p>
   </div>
+  <button id="btnClose"></button>
+</div>
 
-  <!-- ============ 底部手势说明 ============ -->
-  <div class="gesture-dock" id="gesture-dock">
-    <div class="gesture-item" data-gesture="fist">
-      <span class="gesture-item__icon">
-        <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M9 15V9.5a2 2 0 014 0V14M13 13V8a2 2 0 014 0v5M17 13V9.5a2 2 0 014 0V15M21 12.5a2 2 0 014 0V19c0 5-3.5 8-8.5 8h-2C10 27 7 24 7 19v-2l-2-1.5a2 2 0 012.6-3L9 14"/>
-        </svg>
-      </span>
-      <span class="gesture-item__copy"><b>握拳聚合</b><small>粒子收拢成树</small></span>
-    </div>
-    <div class="gesture-item" data-gesture="open">
-      <span class="gesture-item__icon">
-        <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M9 17V8a2 2 0 014 0v7M13 15V6a2 2 0 014 0v9M17 15V7.5a2 2 0 014 0V16M21 14.5a2 2 0 014 0v5c0 5-3.5 7.5-8.5 7.5h-2C10 27 7 24.5 7 19.5V16l-2-1.5a2 2 0 012.6-3L9 13"/>
-        </svg>
-      </span>
-      <span class="gesture-item__copy"><b>张开散开</b><small>缩放 · 扩散</small></span>
-    </div>
-    <div class="gesture-item" data-gesture="spin">
-      <span class="gesture-item__icon">
-        <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M26 13A11 11 0 107 24"/><path d="M26 6v7h-7"/>
-          <path d="M22 19a7 7 0 11-9-5"/>
-        </svg>
-      </span>
-      <span class="gesture-item__copy"><b>旋掌转动</b><small>顺逆时针转树</small></span>
-    </div>
-    <div class="gesture-item" data-gesture="ok">
-      <span class="gesture-item__icon">
-        <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M12 20V7a2 2 0 014 0v13M18 20v-9a2 2 0 014 0v9"/>
-          <circle cx="9" cy="22" r="3"/><circle cx="23" cy="22" r="3"/>
-          <path d="M12 25h8"/>
-        </svg>
-      </span>
-      <span class="gesture-item__copy"><b>OK · 心愿</b><small>拇指食指成圈，星光四散，浮现一句心里话</small></span>
-    </div>
-  </div>
+<div id="toast"></div>
+<div id="bye"><span>好吧，你可以走了。</span></div>
 
-  <!-- ============ 摄像头小窗 ============ -->
-  <aside class="camera-panel is-collapsed" id="camera-panel">
-    <div class="camera-panel__head">
-      <span><i class="live-dot"></i>LIVE · 手势捕捉</span>
-      <button id="camera-close" aria-label="收起摄像头">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
-      </button>
-    </div>
-    <div class="video-wrap">
-      <video id="webcam" autoplay playsinline muted></video>
-      <canvas id="hand-overlay"></canvas>
-      <div class="video-placeholder" id="video-placeholder">
-        <span class="video-placeholder__ring"></span>
-        <span>等待画面</span>
-      </div>
-      <div class="video-tint"></div>
-      <div class="scanline"></div>
-    </div>
-    <div class="camera-panel__foot">
-      <span class="tracking-state"><i id="camera-tracking"></i>手部追踪</span>
-      <span class="hand-count" id="hand-count">0 / 2</span>
-    </div>
-  </aside>
+<script>
+/* ==========================================================
+   配置区
+   ========================================================== */
+var CONFIG = {
+  apiBase: 'https://www.wusha.de5.net/api',
+  v: '1.1',
+  introDelay: 3500,
+  bubbleAtClick: 5,
+  escapeHold: 3000,
+  sound: true,
+  trackAnswers: true,
 
-  <!-- ============ 回忆相册面板 ============ -->
-  <div class="panel-scrim" id="panel-scrim"></div>
-  <section class="memory-panel" id="memory-panel" aria-label="回忆相册">
-    <div class="memory-panel__head">
-      <div>
-        <div class="eyebrow">Your memories</div>
-        <h2>挂在树上的回忆</h2>
-      </div>
-      <button class="round-close" id="memory-close" aria-label="关闭">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
-      </button>
-    </div>
+  questions: [
+    /* ---- 第 1 段 · 试探 ---- */
+    { id:1,  seg:1, text:'有件事想问你很久了，一直没找到合适的时候。\n先问个简单的：这段时间，跟我聊天你觉得开心吗？', yes:'开心', no:'还好' },
+    { id:2,  seg:1, text:'那就好，我怕问。\n那我再贪心一点——如果以后每天都有我，你会嫌烦吗？', yes:'不会', no:'可能会' },
+    { id:3,  seg:1, text:'我这个人不太会讲漂亮话。\n但有些名字，在生活里出现得久了，就会变成一种习惯。', yes:'知道', no:'不知道' },
+    { id:4,  seg:1, text:'你在我这儿，位置有点特别。这个位置我留了很久，一直没敢说。', yes:'不收', no:'我考虑一下' },
+    { id:5,  seg:1, text:'先停一下。\n这五句，我在心里演练过很多遍。', yes:'继续', no:'……' },
 
-    <div class="memory-panel__body">
-      <div class="dropzone" id="dropzone" tabindex="0">
-        <div class="dropzone__icon">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M12 16V4m0 0L8 8m4-4l4 4"/><path d="M4 15v3a2 2 0 002 2h12a2 2 0 002-2v-3"/>
-          </svg>
-        </div>
-        <b>把照片放上这棵树</b>
-        <span>点击选择 · 或将图片拖到这里（可多选）</span>
-        <input type="file" id="memory-file" accept="image/*" multiple hidden>
-      </div>
+    /* ---- 第 2 段 · 靠近 ---- */
+    { id:6,  seg:2, text:'你有没有发现，我们聊天的频率好像越来越高？', yes:'发现了', no:'没有吧' },
+    { id:7,  seg:2, text:'我有时候会故意晚一点回你，想看看你会不会催。', yes:'你好幼稚', no:'……有点' },
+    { id:8,  seg:2, text:'那你催我的时候，我其实挺开心的。', yes:'原来是这样', no:'你完了' },
+    { id:9,  seg:2, text:'我手机里存着你发过的每一张照片，一张没删。', yes:'真的假的', no:'有点变态' },
+    { id:10, seg:2, text:'这话说出来挺丢人的，但我还是想让你知道。', yes:'不丢人', no:'确实丢人' },
 
-      <div class="or-divider">或从文档插入</div>
-      <textarea id="memory-text" rows="3" placeholder="粘贴图片链接、data:image 地址或本地图片路径，每行 / 逗号分隔…"></textarea>
-      <button class="text-action" id="memory-add-text">插入到圣诞树 <span>↗</span></button>
+    /* ---- 第 3 段 · 交底 ---- */
+    { id:11, seg:3, text:'我平时话不多，可跟你说话的时候，一句话要想很久。', yes:'看出来了', no:'没看出来' },
+    { id:12, seg:3, text:'有几次我打完一段话又全删了，觉得太明显。', yes:'哪次', no:'经常吧' },
+    { id:13, seg:3, text:'你应该猜到了，这些"人生思考"都不是随便问的。', yes:'猜到了', no:'没有' },
+    { id:14, seg:3, text:'这二十个问题我写了三天，改了很多遍。', yes:'太认真了', no:'有点傻' },
+    { id:15, seg:3, text:'写到这一条的时候，我手心是出汗的。', yes:'别紧张', no:'我知道' },
 
-      <div class="memory-list-head">
-        <span>已收藏的瞬间</span>
-        <span><span id="memory-count">00</span> 张</span>
-      </div>
-      <div class="memory-list" id="memory-list"></div>
-    </div>
+    /* ---- 第 4 段 · 落地 ---- */
+    { id:16, seg:4, text:'剩下的问题不多了，你还愿意听完吗？', yes:'愿意', no:'……' },
+    { id:17, seg:4, text:'我不太会承诺未来，只想先把现在说清楚。', yes:'好', no:'嗯' },
+    { id:18, seg:4, text:'你在我这儿的位置，我想再确认一次，可以吗？', yes:'可以', no:'再说' },
+    { id:19, seg:4, text:'如果我说"以后想每天都见到你"，会不会太快？', yes:'不快', no:'有点快' },
+    { id:20, seg:4, text:'——做我女朋友，好不好？', yes:'好', no:'让我想想' }
+  ],
 
-    <div class="memory-panel__foot">每一张，都是我想和你重看的风景</div>
-  </section>
+  segments: [
+    { grow:1.42, c1:'#fbf9ff', c2:'#eee9fb', a1:'#bfa9ef', a2:'#8b74d4' },
+    { grow:1.50, c1:'#f8f5ff', c2:'#e9e3fb', a1:'#b3a0ec', a2:'#7d67cf' },
+    { grow:1.58, c1:'#f5f0ff', c2:'#e3dbfa', a1:'#a792e9', a2:'#6f59c9' },
+    { grow:1.66, c1:'#f2ecff', c2:'#dcd2f7', a1:'#9a84e6', a2:'#6149c2' }
+  ],
 
-  <!-- ============ 题字编辑弹窗 ============ -->
-  <div class="dedication-editor" id="dedication-editor" role="dialog" aria-modal="true" aria-label="修改题字">
-    <div class="dedication-editor__scrim" id="dedication-editor-scrim"></div>
-    <div class="dedication-editor__card">
-      <div class="dedication-editor__head">
-        <div>
-          <div class="eyebrow">Just for you</div>
-          <h2>写一句只给她的话</h2>
-        </div>
-        <button class="round-close" id="dedication-editor-close" aria-label="关闭">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
-        </button>
-      </div>
-      <div class="dedication-editor__body">
-        <label class="dedication-editor__label" for="dedication-input">称呼 / 名字</label>
-        <textarea id="dedication-input" rows="3" placeholder="例如：小雪、亲爱的、致我最爱的人…" spellcheck="false"></textarea>
-        <div class="dedication-editor__meta">
-          <span>支持中文 · 字数不限（过长会自动缩小，不会挡住圣诞树）</span>
-          <span id="dedication-count">0 字</span>
-        </div>
-        <div class="dedication-editor__preview">
-          <span class="dedication-editor__preview-label">效果预览</span>
-          <div class="dedication">
-            <div class="dedication__label">For you · 只为你</div>
-            <div class="dedication__row">
-              <span class="dedication__to">To</span><span class="dedication__colon">:</span>
-              <span class="dedication__name" id="dedication-preview-name">亲爱的</span>
-            </div>
-            <div class="dedication__line"><span></span><i>✦</i><span></span></div>
-            <div class="dedication__foot">Merry Christmas · 2026</div>
-          </div>
-        </div>
-      </div>
-      <div class="dedication-editor__foot">
-        <button class="text-action" id="dedication-editor-save">刻上这棵树 <span>↗</span></button>
-      </div>
-    </div>
-  </div>
+  breakTexts: [
+    '第一段结束了。\n还剩 15 个问题。',
+    '还有 10 个。\n你是不是已经知道我要说什么了。',
+    '最后 5 个了。'
+  ],
 
-  <!-- ============ 大图查看器 ============ -->
-  <div class="photo-viewer" id="photo-viewer">
-    <div class="photo-viewer__backdrop"></div>
-    <div class="photo-viewer__stage">
-      <div class="photo-viewer__halo"></div>
-      <div class="photo-viewer__orbit"><i></i><i></i><i></i></div>
+  teaserAt: 3,
+  teaser: '慢慢看，我不催你。',
 
-      <div class="photo-viewer__card" id="viewer-card">
-        <div class="photo-viewer__mat"><img id="focus-image" alt="回忆照片"></div>
-        <div class="photo-viewer__sheen"></div>
-        <span class="photo-viewer__corner photo-viewer__corner--tl"></span>
-        <span class="photo-viewer__corner photo-viewer__corner--tr"></span>
-        <span class="photo-viewer__corner photo-viewer__corner--bl"></span>
-        <span class="photo-viewer__corner photo-viewer__corner--br"></span>
-      </div>
+  bubbles: ['再想想？', '手酸不酸呀', '它今天好像不太灵', '要不……试试旁边那个', '别急，我又不跑'],
 
-      <div class="photo-viewer__caption">
-        <p>A moment to keep</p>
-        <h2 id="viewer-title">圣诞回忆</h2>
-        <p id="viewer-desc">有些光，只想与你一起收藏。</p>
-      </div>
-    </div>
-    <div class="photo-viewer__hint"><span></span>回忆会自己收起 · 3 秒后回到星光里<span></span></div>
-    <button class="photo-viewer__close" id="viewer-close" aria-label="关闭">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
-    </button>
-  </div>
+  finalTitle: '谢谢你把这句话听完。',
+  finalSub: '截图发给我，我欠你一个抱抱。',
+  finalClose: '好啦，关掉它吧',
+  coveredToast: '……它好像只会变大了'
+};
 
-  <!-- ============ OK 手势：中央随机文案 ============ -->
-  <div class="wish-quote" id="wish-quote" aria-live="polite">
-    <div class="wish-quote__ornament"><span></span><i>✦</i><span></span></div>
-    <p class="wish-quote__text" id="wish-quote-text"></p>
-    <div class="wish-quote__en" id="wish-quote-en"></div>
-  </div>
+var MOON = { heart:'186,164,240', trail:'rgba(11,10,20,0.20)', sky:'#0b0a14', hueBase:252, hueRange:58 };
 
-  <!-- ============ Toast ============ -->
-  <div class="toast" id="toast"><span class="toast__star" id="toast-star">✦</span><span id="toast-text"></span></div>
+/* ==========================================================
+   DOM
+   ========================================================== */
+var card     = document.getElementById('card');
+var qtext    = document.getElementById('qtext');
+var teaser   = document.getElementById('teaser');
+var progress = document.getElementById('progress');
+var barFill  = document.querySelector('#bar i');
+var btnYes   = document.getElementById('btnYes');
+var btnNo    = document.getElementById('btnNo');
+var bubble   = document.getElementById('bubble');
+var stage    = document.getElementById('stage');
+var intro    = document.getElementById('intro');
+var breakEl  = document.getElementById('break');
+var breakTxt = breakEl.querySelector('span');
+var finalEl  = document.getElementById('final');
+var fwCanvas = document.getElementById('fw');
+var btnClose = document.getElementById('btnClose');
+var toastEl  = document.getElementById('toast');
+var escapeEl = document.getElementById('escape');
+var escapeBar= escapeEl.querySelector('.bar i');
+var byeEl    = document.getElementById('bye');
 
-  <!-- ============ 首次进入引导卡（只显示一次，可关闭） ============ -->
-  <aside class="welcome-card" id="welcome-card" aria-label="新手引导">
-    <button class="welcome-card__close" id="welcome-close" aria-label="关闭引导">×</button>
-    <div class="welcome-card__eyebrow">✦ 欢迎来到这棵树</div>
-    <h2>几秒钟，学会点亮它</h2>
-    <div class="welcome-card__grid">
-      <div class="welcome-card__item"><b>✊ 握拳</b><span>粒子聚成树</span></div>
-      <div class="welcome-card__item"><b>🖐️ 张开</b><span>散开 · 缩放</span></div>
-      <div class="welcome-card__item"><b>🔄 旋掌</b><span>转动圣诞树</span></div>
-      <div class="welcome-card__item"><b>👌 OK</b><span>心愿文案</span></div>
-      <div class="welcome-card__item welcome-card__item--wide"><b>🤏 捏合</b><span>拇指食指捏住一张照片，像夹东西一样把它从树上夹出来</span></div>
-    </div>
-    <div class="welcome-card__tip">
-      <span class="welcome-card__tip-icon">◉</span>
-      <div><b>想安静看树？</b>点右上角「净屏观赏」，所有提示都会隐去，只留星光、照片与心愿。再点一次或按 P 返回。</div>
-    </div>
-    <div class="welcome-card__foot">照片丢进项目根目录就会自动上树 · 摄像头画面只在本机处理</div>
-  </aside>
+var TOTAL = CONFIG.questions.length;
 
-  <!-- ============ 净屏观赏：退出按钮（仅净屏态显示） ============ -->
-  <button class="cinema-exit" id="cinema-exit" title="退出净屏观赏" aria-label="退出净屏观赏">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
-    <span>退出观赏</span>
-  </button>
+/* ==========================================================
+   原生桥
+   ========================================================== */
+var Native = {
+  ok: function () { return !!(window.AndroidBridge && window.AndroidBridge.allowExit); },
+  allowExit: function () { try { if (window.AndroidBridge) window.AndroidBridge.allowExit(); } catch (e) {} },
+  finish: function () { try { if (window.AndroidBridge) window.AndroidBridge.finishApp(); } catch (e) {} }
+};
 
-  <!-- ============ 开场 ============ -->
-  <section class="intro" id="intro">
-    <div class="intro__shade"></div>
-    <div class="intro__content">
-      <div class="intro__ornament">
-        <span></span>
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2"><path d="M12 2l2.2 4.5 5 .7-3.6 3.5.9 5L12 13.2 7.5 15.7l.9-5L4.8 7.2l5-.7L12 2z"/></svg>
-        <span></span>
-      </div>
+/* ==========================================================
+   状态
+   ========================================================== */
+var idx = 0;
+var cur = CONFIG.questions[0];
+var noCount = 0;
+var yesScale = 1, noScale = 1, limit = 10;
+var allowLeave = false;
+var qStart = 0;
+var lastNoSent = { qid:0, t:0, count:-1 };
 
-      <div class="intro__eyebrow kicker"><span></span>Merry Christmas<span></span></div>
-      <h1>
-        <span class="intro__zh">圣诞快乐</span>
-        <span class="intro__en">A Christmas Wish</span>
-      </h1>
-      <p class="intro__lead">用双手，把散落的光聚成一棵树。<br>把我们的回忆，一颗一颗挂上去。</p>
+/* ==========================================================
+   上报 SDK：localId 幂等 + localStorage 离线队列
+   ========================================================== */
+var Net = {
+  sid: null,
+  queue: [],
+  busy: false,
+  sessionTrying: false,
 
-      <div class="intro__actions">
-        <button class="btn btn--primary" id="start-camera">
-          <span class="btn__icon">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><rect x="2.5" y="6.5" width="13" height="11" rx="2"/><path d="M15.5 10l6-3v10l-6-3z"/></svg>
-          </span>
-          <span class="btn__copy"><b id="start-camera-label">开启摄像头</b><small>用手势点亮这棵树</small></span>
-          <span class="btn__arrow">→</span>
-        </button>
-        <button class="btn btn--ghost" id="start-demo">无摄像头漫游</button>
-      </div>
+  uuid: function () {
+    try { if (window.crypto && crypto.randomUUID) return crypto.randomUUID(); } catch (e) {}
+    return 'u-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10);
+  },
 
-      <div class="load-status" id="load-status"><i></i><span id="load-status-text">正在准备手势识别…</span></div>
+  load: function () {
+    try {
+      this.sid = localStorage.getItem('bb_sid') || null;
+      this.queue = JSON.parse(localStorage.getItem('bb_queue') || '[]') || [];
+    } catch (e) { this.queue = []; }
+  },
 
-      <ul class="intro__legend">
-        <li><span class="legend-dot"></span>握拳 · 聚合成树</li>
-        <li><span class="legend-dot"></span>张开 · 散开缩放</li>
-        <li><span class="legend-dot"></span>旋掌 · 顺逆时针转动</li>
-        <li><span class="legend-dot"></span>OK 手势 · 星光四散，浮现心愿</li>
-        <li><span class="legend-dot"></span>捏合 · 把照片夹起来看</li>
-      </ul>
+  save: function () {
+    try {
+      if (this.sid) localStorage.setItem('bb_sid', this.sid);
+      localStorage.setItem('bb_queue', JSON.stringify(this.queue.slice(-200)));
+    } catch (e) {}
+  },
 
-      <div class="intro__guide">
-        <span class="intro__guide-tag"> newcomers · 第一次来</span>
-        <p>进去后，右上角 <b>◉ 净屏观赏</b> 可一键收起所有提示，只留星光与照片；<b>回忆</b> 上传照片，<b>训练师</b> 可教它认得你的手势。</p>
-      </div>
+  post: function (path, body) {
+    var payload = JSON.stringify(body);
+    return fetch(CONFIG.apiBase + path, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: payload,
+      keepalive: true
+    }).then(function (r) { return r.json(); })
+      .catch(function () {
+        // file:// 页面跨域受限时，退回原生通道
+        if (window.AndroidBridge && window.AndroidBridge.postJson) {
+          var s = window.AndroidBridge.postJson(path, payload);
+          if (s) return JSON.parse(s);
+        }
+        throw new Error('net');
+      });
+  },
 
-      <div class="privacy"><span>✦</span>左侧 <b style="color:var(--gold-bright);font-weight:400">To:</b> 题字可点右上角 ✎ 修改 · 摄像头画面仅在本机处理</div>
-    </div>
+  init: function () {
+    this.load();
+    if (this.sid) { this.flush(); return; }
+    this.openSession();
+  },
 
-    <div class="intro__coordinates">
-      <span>25° N · 121° E</span>
-      <span>MADE WITH LOVE · FOR YOU</span>
-    </div>
-    <div class="intro__scroll"><span></span>made a wish for you<span></span></div>
-  </section>
+  /** 没拿到 sid 时补建会话，成功后接着把队列发出去 */
+  openSession: function () {
+    if (this.sid !== null || this.sessionTrying) return;
+    this.sessionTrying = true;
+    var self = this;
+    this.post('/session', { ua: navigator.userAgent, v: CONFIG.v })
+      .then(function (res) {
+        self.sessionTrying = false;
+        if (res && res.ok && res.sid) {
+          self.sid = res.sid;
+          self.save();
+          self.flush();
+        }
+      })
+      .catch(function () { self.sessionTrying = false; });
+  },
 
-</main>
+  track: function (type, qid, answer, noC, cost) {
+    var ev = {
+      sid: this.sid || '',
+      localId: this.uuid(),
+      type: type,
+      qid: qid || null,
+      answer: answer || null,
+      noCount: noC || 0,
+      ts: Date.now(),
+      cost: Math.round(cost || 0)
+    };
+    this.queue.push(ev);
+    this.save();
+    this.flush();
+  },
 
-<script type="module" src="./app.js"></script>
+  flush: function () {
+    if (this.busy || !this.queue.length) return;
+    if (this.sid === null) { this.openSession(); return; }
+    this.busy = true;
+    var self = this;
+
+    (function step() {
+      if (!self.queue.length) { self.busy = false; return; }
+      var ev = self.queue[0];
+      ev.sid = self.sid || '';
+      self.post('/event', ev)
+        .then(function (res) {
+          if (res && res.ok) { self.queue.shift(); self.save(); step(); return; }
+          if (res && res.ok === false) {
+            // 字段校验失败的事件永远发不出去，直接丢弃，避免堵住整个队列
+            self.queue.shift();
+            self.save();
+            step();
+            return;
+          }
+          self.busy = false;
+        })
+        .catch(function () { self.busy = false; });
+    })();
+  }
+};
+
+/* ==========================================================
+   音效
+   ========================================================== */
+var actx = null;
+function beep(freq, dur, type, vol) {
+  if (!CONFIG.sound) return;
+  try {
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+    if (actx.state === 'suspended') actx.resume();
+    var o = actx.createOscillator(), g = actx.createGain();
+    o.type = type || 'sine';
+    o.frequency.value = freq;
+    g.gain.value = vol || 0.05;
+    o.connect(g); g.connect(actx.destination);
+    o.start();
+    g.gain.exponentialRampToValueAtTime(0.0001, actx.currentTime + dur);
+    o.stop(actx.currentTime + dur + 0.02);
+  } catch (e) {}
+}
+function ding() { beep(880, 0.16, 'sine', 0.05); setTimeout(function(){ beep(1320, 0.22, 'sine', 0.04); }, 90); }
+function tick() { beep(200, 0.07, 'triangle', 0.035); }
+function vibrate(ms) { try { if (navigator.vibrate) navigator.vibrate(ms); } catch (e) {} }
+
+var toastTimer = null;
+function toast(msg) {
+  toastEl.textContent = msg;
+  toastEl.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(function(){ toastEl.classList.remove('show'); }, 1800);
+}
+
+/* ==========================================================
+   主题与放大上限
+   ========================================================== */
+function applySegment(seg) {
+  var s = CONFIG.segments[seg - 1] || CONFIG.segments[0];
+  card.style.setProperty('--c1', s.c1);
+  card.style.setProperty('--c2', s.c2);
+  card.style.setProperty('--a1', s.a1);
+  card.style.setProperty('--a2', s.a2);
+}
+
+function computeLimit() {
+  var cw = card.clientWidth, ch = card.clientHeight;
+  var bw = btnYes.offsetWidth, bh = btnYes.offsetHeight;
+  var cx = btnYes.offsetLeft + bw / 2;
+  var cy = btnYes.offsetTop + bh / 2;
+  var dx = Math.max(cx, cw - cx);
+  var dy = Math.max(cy, ch - cy);
+  var wLimit = 2 * dx / bw;
+  var hLimit = 2 * dy / bh;
+  return Math.min(wLimit, hLimit) * 1.04;
+}
+
+/* ==========================================================
+   渲染
+   ========================================================== */
+function render(n, silent) {
+  idx = n - 1;
+  cur = CONFIG.questions[idx];
+
+  var paint = function () {
+    qtext.textContent = cur.text;
+    btnYes.textContent = cur.yes;
+    btnNo.textContent = cur.no;
+    progress.textContent = n + ' / ' + TOTAL;
+    barFill.style.width = (n / TOTAL * 100) + '%';
+
+    if (n === CONFIG.teaserAt) { teaser.textContent = CONFIG.teaser; teaser.style.display = 'block'; }
+    else { teaser.style.display = 'none'; }
+
+    applySegment(cur.seg);
+
+    noCount = 0; yesScale = 1; noScale = 1;
+    btnYes.style.transform = 'scale(1)';
+    btnNo.style.transform = 'scale(1)';
+    btnYes.style.opacity = '1';
+    btnNo.style.opacity = '1';
+    bubble.classList.remove('show');
+    btnNo.style.zIndex = '4';
+
+    limit = computeLimit();
+    qStart = Date.now();
+  };
+
+  if (silent) { paint(); return; }
+
+  card.classList.add('out');
+  setTimeout(function () {
+    paint();
+    card.classList.remove('out');
+    card.classList.remove('in');
+    void card.offsetWidth;
+    card.classList.add('in');
+  }, 280);
+}
+
+/* ==========================================================
+   交互
+   ========================================================== */
+function onYes() {
+  vibrate(18);
+  ding();
+  Net.track('answer', cur.id, CONFIG.trackAnswers ? 'yes' : null, noCount, Date.now() - qStart);
+
+  if (cur.id === TOTAL) { goFinal(); return; }
+
+  var segEnd = 0;
+  for (var i = 0; i < CONFIG.questions.length; i++) {
+    if (CONFIG.questions[i].seg === cur.seg) segEnd = CONFIG.questions[i].id;
+  }
+  if (cur.id === segEnd) { showBreak(cur.seg); return; }
+
+  render(cur.id + 1);
+}
+
+function showBreak(segNo) {
+  card.classList.add('out');
+  breakTxt.textContent = CONFIG.breakTexts[segNo - 1] || '';
+  setTimeout(function () {
+    breakEl.classList.add('show');
+    beep(660, 0.18, 'sine', 0.03);
+  }, 260);
+  setTimeout(function () {
+    breakEl.classList.remove('show');
+    render(segNo * 5 + 1);
+  }, 1700);
+}
+
+function onNo() {
+  noCount++;
+  vibrate(30);
+  tick();
+
+  noScale = Math.max(0.55, noScale * 0.9);
+  btnNo.style.transform = 'scale(' + noScale + ')';
+  btnNo.classList.remove('shake');
+  void btnNo.offsetWidth;
+  btnNo.classList.add('shake');
+
+  var before = yesScale;
+  var grow = (CONFIG.segments[cur.seg - 1] || CONFIG.segments[0]).grow;
+  yesScale = Math.min(yesScale * grow, limit);
+  btnYes.style.transform = 'scale(' + yesScale + ')';
+
+  if (noCount >= CONFIG.bubbleAtClick) showBubble();
+  if (before < limit - 0.001 && yesScale >= limit - 0.001) toast(CONFIG.coveredToast);
+
+  var now = Date.now();
+  if ((lastNoSent.qid !== cur.id || lastNoSent.count !== noCount) && now - lastNoSent.t >= 500) {
+    lastNoSent = { qid: cur.id, t: now, count: noCount };
+    Net.track('noClick', cur.id, CONFIG.trackAnswers ? 'no' : null, noCount, Math.round((now - qStart) / 1000) * 1000);
+  }
+}
+
+function showBubble() {
+  var text = CONFIG.bubbles[Math.floor(Math.random() * CONFIG.bubbles.length)];
+  var cr = card.getBoundingClientRect();
+  var nr = btnNo.getBoundingClientRect();
+  bubble.textContent = text;
+  bubble.style.left = (nr.left - cr.left + nr.width / 2) + 'px';
+  bubble.style.top = (nr.top - cr.top - 8) + 'px';
+  bubble.style.transform = 'translate(-50%,-100%)';
+  bubble.classList.add('show');
+}
+
+/* ==========================================================
+   结尾
+   ========================================================== */
+function goFinal() {
+  allowLeave = true;
+  Native.allowExit();
+  Net.track('finish', null, null, noCount, Date.now() - qStart);
+
+  stage.style.opacity = '0';
+  stage.style.pointerEvents = 'none';
+
+  document.querySelector('#finalText h1').textContent = CONFIG.finalTitle;
+  document.querySelector('#finalText p').textContent = CONFIG.finalSub;
+  btnClose.textContent = CONFIG.finalClose;
+
+  finalEl.classList.add('show');
+  startFireworks();
+  setTimeout(function () { btnClose.classList.add('show'); }, 2400);
+
+  btnClose.addEventListener('click', function () {
+    if (Native.ok()) { Native.finish(); return; }
+    try { window.close(); } catch (e) {}
+    setTimeout(function () {
+      if (!document.hidden) btnClose.textContent = '浏览器不让关，点「×」也可以';
+    }, 350);
+  });
+}
+
+/* ==========================================================
+   烟花
+   ========================================================== */
+var fwCtx = fwCanvas.getContext('2d');
+var rockets = [], sparks = [];
+var fwRunning = false, lastFire = 0, W = 0, H = 0, DPR = 1;
+
+function resizeAll() {
+  W = window.innerWidth; H = window.innerHeight;
+  DPR = Math.min(window.devicePixelRatio || 1, 2);
+  [document.getElementById('bg'), fwCanvas].forEach(function (c) {
+    c.width = Math.floor(W * DPR); c.height = Math.floor(H * DPR);
+    c.style.width = W + 'px'; c.style.height = H + 'px';
+  });
+}
+
+function launchRocket() {
+  rockets.push({
+    x: W * (0.12 + Math.random() * 0.76), y: H + 10,
+    vy: -(H * 0.011 + Math.random() * 2.2),
+    targetY: H * (0.14 + Math.random() * 0.34),
+    hue: MOON.hueBase + Math.random() * MOON.hueRange
+  });
+}
+
+function burst(x, y, hue) {
+  var n = 60 + Math.floor(Math.random() * 40);
+  for (var i = 0; i < n; i++) {
+    var ang = Math.random() * Math.PI * 2;
+    var spd = Math.random() * 4.2 + 1.1;
+    sparks.push({ x:x, y:y, vx:Math.cos(ang)*spd, vy:Math.sin(ang)*spd,
+      life:1, decay:0.008 + Math.random()*0.012,
+      hue:hue + (Math.random()*40-20), size:1.2 + Math.random()*1.6 });
+  }
+  sparks.push({ flash:true, x:x, y:y, life:1, hue:hue });
+}
+
+function fwLoop() {
+  if (!fwRunning) return;
+  requestAnimationFrame(fwLoop);
+  fwCtx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  fwCtx.fillStyle = MOON.trail;
+  fwCtx.fillRect(0, 0, W, H);
+
+  var now = performance.now();
+  if (now - lastFire > 620) { lastFire = now; launchRocket(); }
+
+  for (var i = rockets.length - 1; i >= 0; i--) {
+    var r = rockets[i];
+    r.y += r.vy;
+    fwCtx.beginPath();
+    fwCtx.fillStyle = 'hsla(' + r.hue + ',100%,86%,.95)';
+    fwCtx.arc(r.x, r.y, 2.2, 0, Math.PI * 2);
+    fwCtx.fill();
+    fwCtx.fillStyle = 'hsla(' + r.hue + ',100%,80%,.22)';
+    fwCtx.fillRect(r.x - 1, r.y, 2, 14);
+    if (r.y <= r.targetY) { burst(r.x, r.y, r.hue); rockets.splice(i, 1); }
+  }
+
+  for (var j = sparks.length - 1; j >= 0; j--) {
+    var p = sparks[j];
+    p.life -= p.decay || 0.06;
+    if (p.flash) {
+      var g = fwCtx.createRadialGradient(p.x, p.y, 0, p.x, p.y, 100);
+      g.addColorStop(0, 'hsla(' + p.hue + ',90%,92%,' + (p.life * 0.5) + ')');
+      g.addColorStop(1, 'hsla(' + p.hue + ',90%,70%,0)');
+      fwCtx.fillStyle = g;
+      fwCtx.beginPath(); fwCtx.arc(p.x, p.y, 100, 0, Math.PI * 2); fwCtx.fill();
+      if (p.life <= 0) sparks.splice(j, 1);
+      continue;
+    }
+    p.vy += 0.035; p.vx *= 0.985; p.vy *= 0.985;
+    p.x += p.vx; p.y += p.vy;
+    fwCtx.beginPath();
+    fwCtx.fillStyle = 'hsla(' + p.hue + ',95%,' + (68 + p.life * 22) + '%,' + Math.max(p.life, 0) + ')';
+    fwCtx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+    fwCtx.fill();
+    if (p.life <= 0) sparks.splice(j, 1);
+  }
+}
+
+function startFireworks() {
+  if (fwRunning) return;
+  fwRunning = true;
+  fwCtx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  fwCtx.fillStyle = MOON.sky;
+  fwCtx.fillRect(0, 0, W, H);
+  for (var i = 0; i < 3; i++) setTimeout(function () { launchRocket(); }, i * 220);
+  fwLoop();
+}
+
+/* ==========================================================
+   背景心形
+   ========================================================== */
+var bgCtx = document.getElementById('bg').getContext('2d');
+var hearts = [];
+
+function initHearts() {
+  hearts = [];
+  for (var i = 0; i < 24; i++) {
+    hearts.push({
+      x: Math.random() * W, y: Math.random() * H,
+      size: 6 + Math.random() * 14,
+      vy: -(0.16 + Math.random() * 0.42),
+      drift: (Math.random() - 0.5) * 0.16,
+      alpha: 0.06 + Math.random() * 0.13,
+      rot: (Math.random() - 0.5) * 0.5
+    });
+  }
+}
+
+function drawHeart(ctx, x, y, size, alpha, rot) {
+  ctx.save();
+  ctx.translate(x, y); ctx.rotate(rot); ctx.scale(size / 16, size / 16);
+  ctx.beginPath();
+  ctx.moveTo(0, 4);
+  ctx.bezierCurveTo(0, 1, -3, -3, -6.5, -3);
+  ctx.bezierCurveTo(-13, -3, -13, 4.5, -13, 4.5);
+  ctx.bezierCurveTo(-13, 10, -6, 14, 0, 18);
+  ctx.bezierCurveTo(6, 14, 13, 10, 13, 4.5);
+  ctx.bezierCurveTo(13, 4.5, 13, -3, 6.5, -3);
+  ctx.bezierCurveTo(3, -3, 0, 1, 0, 4);
+  ctx.closePath();
+  ctx.fillStyle = 'rgba(' + MOON.heart + ',' + alpha + ')';
+  ctx.fill();
+  ctx.restore();
+}
+
+function bgLoop() {
+  requestAnimationFrame(bgLoop);
+  bgCtx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  bgCtx.clearRect(0, 0, W, H);
+  for (var i = 0; i < hearts.length; i++) {
+    var h = hearts[i];
+    h.y += h.vy; h.x += h.drift;
+    if (h.y < -40) { h.y = H + 30; h.x = Math.random() * W; }
+    if (h.x < -40) h.x = W + 30;
+    if (h.x > W + 40) h.x = -30;
+    drawHeart(bgCtx, h.x, h.y, h.size, h.alpha, h.rot);
+  }
+}
+
+/* ==========================================================
+   防退出
+   ========================================================== */
+function pushLock() { try { history.pushState({ lock: 1 }, ''); } catch (e) {} }
+
+function initGuard() {
+  pushLock();
+  window.addEventListener('popstate', function () {
+    if (allowLeave) return;
+    pushLock();
+    toast('回去的路已经被你点没了 :)');
+  });
+
+  window.addEventListener('beforeunload', function (e) {
+    if (allowLeave) return;
+    e.preventDefault();
+    e.returnValue = '确定要走吗？还有几个问题没回答呢';
+    return e.returnValue;
+  });
+
+  document.addEventListener('pointerdown', function () {
+    var el = document.documentElement;
+    if (!document.fullscreenElement && el.requestFullscreen) el.requestFullscreen().catch(function () {});
+  }, { once: true });
+
+  document.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+  document.addEventListener('selectstart', function (e) { e.preventDefault(); });
+  document.addEventListener('dragstart', function (e) { e.preventDefault(); });
+
+  window.addEventListener('online', function () { Net.flush(); });
+  document.addEventListener('visibilitychange', function () {
+    if (!document.hidden) Net.flush();
+  });
+}
+
+window.__onNativeBack = function () {
+  if (allowLeave) { Native.finish(); return; }
+  var left = TOTAL - cur.id + 1;
+  toast('还有 ' + left + ' 个问题呢');
+};
+
+/* 逃生门 */
+var pressing = false, pressStart = 0;
+function pressLoop() {
+  if (!pressing) return;
+  var p = Math.min(1, (performance.now() - pressStart) / CONFIG.escapeHold);
+  escapeBar.style.width = (p * 100) + '%';
+  if (p >= 1) { pressing = false; escapeBar.style.width = '0%'; doEscape(); return; }
+  requestAnimationFrame(pressLoop);
+}
+function doEscape() {
+  allowLeave = true;
+  Net.track('escape', null, null, noCount, Date.now() - qStart);
+  byeEl.classList.add('show');
+  intro.classList.add('hide');
+  stage.style.opacity = '0';
+  stage.style.pointerEvents = 'none';
+  Native.allowExit();
+  if (Native.ok()) setTimeout(function () { Native.finish(); }, 700);
+  else setTimeout(function () { try { window.close(); } catch (e) {} }, 600);
+}
+escapeEl.addEventListener('pointerdown', function (e) {
+  e.preventDefault();
+  pressing = true; pressStart = performance.now();
+  requestAnimationFrame(pressLoop);
+});
+['pointerup', 'pointercancel', 'pointerleave'].forEach(function (ev) {
+  escapeEl.addEventListener(ev, function () {
+    pressing = false;
+    escapeBar.style.width = '0%';
+  });
+});
+
+/* ==========================================================
+   启动
+   ========================================================== */
+function boot() {
+  resizeAll();
+  initHearts();
+  bgLoop();
+  initGuard();
+
+  render(1, true);
+
+  btnYes.addEventListener('click', onYes);
+  btnNo.addEventListener('click', onNo);
+
+  Net.init();
+
+  setTimeout(function () {
+    intro.classList.add('hide');
+    card.classList.remove('in');
+    void card.offsetWidth;
+    card.classList.add('in');
+    limit = computeLimit();
+    qStart = Date.now();
+  }, CONFIG.introDelay);
+
+  window.addEventListener('resize', function () {
+    resizeAll();
+    limit = computeLimit();
+  });
+}
+
+boot();
+</script>
 </body>
 </html>
